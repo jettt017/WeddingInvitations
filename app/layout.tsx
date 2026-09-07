@@ -64,12 +64,12 @@ const qwitcherGrypen = localFont({
 export const metadata: Metadata = {
   title: "Kinan & Faiz | The Wedding Invitation",
   description:
-    "You are cordially invited to celebrate the marriage of Kinan and Faiz on August 16, 2026, in Surabaya.",
+    "A keepsake of Kinan and Faiz's wedding celebration on August 16, 2026, in Surabaya.",
   keywords: ["wedding", "invitation", "Kinan & Faiz", "Surabaya"],
   authors: [{ name: "Kinan & Faiz" }],
   openGraph: {
     title: "Kinan & Faiz | The Wedding Invitation",
-    description: "Join Kinan and Faiz in celebrating their wedding day on August 16, 2026.",
+    description: "A keepsake of Kinan and Faiz's wedding day on August 16, 2026.",
     type: "website",
   },
 };
@@ -81,12 +81,10 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="id"
       className={`${cormorant.variable} ${montserrat.variable} ${literata.variable} ${prata.variable} ${qwigley.variable} ${playfairDisplay.variable} ${qwitcherGrypen.variable} h-full antialiased`}
-      suppressHydrationWarning
     >
       <body
-        suppressHydrationWarning
         className="bg-brand-cream text-brand-charcoal selection:bg-brand-gold selection:text-brand-emerald flex min-h-full flex-col"
       >
         <main className="flex flex-grow flex-col">{children}</main>

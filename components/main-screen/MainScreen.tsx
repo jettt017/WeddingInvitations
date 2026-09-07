@@ -172,7 +172,7 @@ export default function MainScreen() {
           }}
           {...anim(0.5, 10)}
         >
-          <span>We are delighred to invite you</span>
+          <span>We are delighted to invite you</span>
           <span>to share in the joy and celebration</span>
           <span>of our marriage.</span>
         </motion.div>
@@ -211,7 +211,7 @@ export default function MainScreen() {
       >
         <span>“And of his signs is that</span>
         <span>He created for you mates from among</span>
-        <span>yourselves, that you may find tranquality</span>
+        <span>yourselves, that you may find tranquility</span>
         <span>in them, and He placed between you</span>
         <span>affection and mercy.”</span>
       </motion.div>
