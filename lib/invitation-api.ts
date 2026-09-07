@@ -1,7 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 export interface InvitationGuest {
-  id: string;
   slug: string;
   displayName: string;
   maxGuests: number;
@@ -20,53 +17,34 @@ export type GuestResolution =
   | { status: "found"; guest: InvitationGuest }
   | { status: "missing" | "failed" };
 
-export type SubmissionResult =
-  | { status: "submitted"; id: string }
-  | { status: "already-completed" | "failed" };
-
 export type WishesResult =
   | { status: "loaded"; wishes: VisibleWish[] }
   | { status: "failed"; wishes: [] };
 
-interface GuestRpcRow {
-  guest_id: string;
-  slug: string;
-  display_name: string;
-  max_guests: number;
-  has_rsvp: boolean;
-  has_wish: boolean;
-}
+export type InvitationFetch = (input: string) => Promise<Response>;
 
-interface WishRpcRow {
-  id: string;
-  sender_name: string;
-  message: string;
-  created_at: string;
-}
-
-function isGuestRpcRow(value: unknown): value is GuestRpcRow {
+function isInvitationGuest(value: unknown): value is InvitationGuest {
   if (!value || typeof value !== "object") return false;
 
-  const row = value as Partial<GuestRpcRow>;
+  const guest = value as Partial<InvitationGuest>;
   return (
-    typeof row.guest_id === "string" &&
-    typeof row.slug === "string" &&
-    typeof row.display_name === "string" &&
-    Number.isInteger(row.max_guests) &&
-    typeof row.has_rsvp === "boolean" &&
-    typeof row.has_wish === "boolean"
+    typeof guest.slug === "string" &&
+    typeof guest.displayName === "string" &&
+    Number.isInteger(guest.maxGuests) &&
+    typeof guest.hasRsvp === "boolean" &&
+    typeof guest.hasWish === "boolean"
   );
 }
 
-function isWishRpcRow(value: unknown): value is WishRpcRow {
+function isVisibleWish(value: unknown): value is VisibleWish {
   if (!value || typeof value !== "object") return false;
 
-  const row = value as Partial<WishRpcRow>;
+  const wish = value as Partial<VisibleWish>;
   return (
-    typeof row.id === "string" &&
-    typeof row.sender_name === "string" &&
-    typeof row.message === "string" &&
-    typeof row.created_at === "string"
+    typeof wish.id === "string" &&
+    typeof wish.senderName === "string" &&
+    typeof wish.message === "string" &&
+    typeof wish.createdAt === "string"
   );
 }
 
@@ -75,84 +53,43 @@ export function normalizeGuestSlug(value: string): string {
 }
 
 export async function resolveInvitationGuest(
-  client: SupabaseClient,
-  guestSlug: string
+  guestSlug: string,
+  request: InvitationFetch = (input) => fetch(input)
 ): Promise<GuestResolution> {
   const slug = normalizeGuestSlug(guestSlug);
   if (!slug) return { status: "missing" };
 
-  const { data, error } = await client.rpc("resolve_guest", { p_slug: slug });
-  if (error) return { status: "failed" };
+  try {
+    const response = await request(`/api/invitation/guest?to=${encodeURIComponent(slug)}`);
+    if (response.status === 404) return { status: "missing" };
+    if (!response.ok) return { status: "failed" };
 
-  const row = Array.isArray(data) ? data[0] : data;
-  if (!isGuestRpcRow(row)) return { status: "missing" };
+    const payload = (await response.json()) as { guest?: unknown };
+    if (!isInvitationGuest(payload.guest)) return { status: "failed" };
 
-  return {
-    status: "found",
-    guest: {
-      id: row.guest_id,
-      slug: row.slug,
-      displayName: row.display_name,
-      maxGuests: row.max_guests,
-      hasRsvp: row.has_rsvp,
-      hasWish: row.has_wish,
-    },
-  };
-}
-
-export async function submitGuestRsvp(
-  client: SupabaseClient,
-  guestSlug: string,
-  guestCount: number
-): Promise<SubmissionResult> {
-  const { data, error } = await client.rpc("submit_rsvp", {
-    p_slug: normalizeGuestSlug(guestSlug),
-    p_guest_count: guestCount,
-  });
-
-  if (error?.message.includes("RSVP_ALREADY_EXISTS")) {
-    return { status: "already-completed" };
+    return { status: "found", guest: payload.guest };
+  } catch {
+    return { status: "failed" };
   }
-  if (error || typeof data !== "string") return { status: "failed" };
-
-  return { status: "submitted", id: data };
 }
 
-export async function submitGuestWish(
-  client: SupabaseClient,
-  guestSlug: string,
-  senderName: string,
-  message: string
-): Promise<SubmissionResult> {
-  const { data, error } = await client.rpc("submit_wish", {
-    p_slug: normalizeGuestSlug(guestSlug),
-    p_sender_name: senderName.trim(),
-    p_message: message.trim(),
-  });
-
-  if (error?.message.includes("WISH_ALREADY_EXISTS")) {
-    return { status: "already-completed" };
-  }
-  if (error || typeof data !== "string") return { status: "failed" };
-
-  return { status: "submitted", id: data };
-}
-
-export async function listVisibleWishes(client: SupabaseClient, limit = 50): Promise<WishesResult> {
+export async function listVisibleWishes(
+  limit = 50,
+  request: InvitationFetch = (input) => fetch(input)
+): Promise<WishesResult> {
   const safeLimit = Math.max(1, Math.min(Math.trunc(limit) || 50, 100));
-  const { data, error } = await client.rpc("list_visible_wishes", { p_limit: safeLimit });
 
-  if (error || !Array.isArray(data) || !data.every(isWishRpcRow)) {
+  try {
+    const response = await request(`/api/invitation/wishes?limit=${safeLimit}`);
+    if (!response.ok) return { status: "failed", wishes: [] };
+
+    const payload = (await response.json()) as { wishes?: unknown };
+    if (!Array.isArray(payload.wishes) || !payload.wishes.every(isVisibleWish)) {
+      return { status: "failed", wishes: [] };
+    }
+
+    return { status: "loaded", wishes: payload.wishes };
+  } catch {
     return { status: "failed", wishes: [] };
   }
-
-  return {
-    status: "loaded",
-    wishes: data.map((wish) => ({
-      id: wish.id,
-      senderName: wish.sender_name,
-      message: wish.message,
-      createdAt: wish.created_at,
-    })),
-  };
 }
