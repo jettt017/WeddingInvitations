@@ -1,67 +1,23 @@
 "use client";
 
-import {
-  type KeyboardEvent,
-  useCallback,
-  useEffect,
-  useReducer,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
-import { X } from "lucide-react";
 
 import InvitationStory from "@/components/invitation/InvitationStory";
-import MusicButton, {
-  MusicProvider,
-  roundControlButtonClassName,
-  useWeddingMusic,
-} from "@/components/invitation/MusicButton";
-import { RsvpForm } from "@/components/invitation/RsvpSection";
+import MusicButton, { MusicProvider, useWeddingMusic } from "@/components/invitation/MusicButton";
 import HeroBackground from "@/components/splash-screen/HeroBackground";
-import {
-  invitationViewReducer,
-  resolveGuestGreetingName,
-  resolveGuestSlug,
-} from "@/lib/invitation";
+import { invitationViewReducer, resolveGuestGreetingName, resolveGuestSlug } from "@/lib/invitation";
 import { type InvitationGuest, resolveInvitationGuest } from "@/lib/invitation-api";
 import {
   INITIAL_STORY_INTERACTION,
   storyInteractionReducer,
-  calculateInvitationScale,
-  INVITATION_DESIGN_WIDTH,
 } from "@/lib/invitation-story";
-import { supabase } from "@/lib/supabase";
 
 const transitionEase = [0.16, 1, 0.3, 1] as const;
-const dialogFocusableSelector =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-function subscribeToViewport(onStoreChange: () => void): () => void {
-  window.addEventListener("resize", onStoreChange);
-  return () => window.removeEventListener("resize", onStoreChange);
-}
-
-function getViewportWidth(): number {
-  return window.innerWidth;
-}
-
-function getServerViewportWidth(): number {
-  return INVITATION_DESIGN_WIDTH;
-}
 
 function subscribeToGuestSlug(onStoreChange: () => void): () => void {
   window.addEventListener("popstate", onStoreChange);
   return () => window.removeEventListener("popstate", onStoreChange);
-}
-
-function getGuestSlug(): string {
-  return resolveGuestSlug(window.location.search);
-}
-
-function getServerGuestSlug(): string {
-  return "";
 }
 
 function InvitationExperienceContent() {
@@ -72,39 +28,31 @@ function InvitationExperienceContent() {
   );
   const shouldReduceMotion = useReducedMotion();
   const { play: playWeddingMusic } = useWeddingMusic();
-  const [isRsvpDialogExiting, setIsRsvpDialogExiting] = useState(false);
-  const rsvpTriggerRef = useRef<HTMLButtonElement>(null);
   const transactionRevealRef = useRef<HTMLButtonElement>(null);
-  const rsvpDialogRef = useRef<HTMLDivElement>(null);
-  const isRsvpDialogClosingRef = useRef(false);
-  const shouldFocusRsvpTriggerRef = useRef(false);
   const [resolvedGuest, setResolvedGuest] = useState<InvitationGuest | null>(null);
   const [completedGuestLookupSlug, setCompletedGuestLookupSlug] = useState("");
 
-  const viewportWidth = useSyncExternalStore(
-    subscribeToViewport,
-    getViewportWidth,
-    getServerViewportWidth
+  const guestSlug = useSyncExternalStore(
+    subscribeToGuestSlug,
+    () => resolveGuestSlug(window.location.search),
+    () => ""
   );
-  const guestSlug = useSyncExternalStore(subscribeToGuestSlug, getGuestSlug, getServerGuestSlug);
   const guest = resolvedGuest?.slug === guestSlug ? resolvedGuest : null;
   const guestGreetingName = resolveGuestGreetingName({
     requestedSlug: guestSlug,
     completedSlug: completedGuestLookupSlug,
     displayName: guest?.displayName ?? null,
-    canResolve: supabase !== null,
+    canResolve: Boolean(guestSlug),
   });
-  const scale = calculateInvitationScale(viewportWidth);
-  const isRsvpOverlayOpen =
-    view === "main" && (interaction.rsvp === "form" || interaction.rsvp === "success");
-  const shouldHideStory = isRsvpOverlayOpen || isRsvpDialogExiting;
 
   useEffect(() => {
     let cancelled = false;
 
-    if (!guestSlug || !supabase) return;
+    if (!guestSlug) {
+      return;
+    }
 
-    void resolveInvitationGuest(supabase, guestSlug).then((result) => {
+    void resolveInvitationGuest(guestSlug).then((result) => {
       if (cancelled) return;
       setResolvedGuest(result.status === "found" ? result.guest : null);
       setCompletedGuestLookupSlug(guestSlug);
@@ -119,82 +67,6 @@ function InvitationExperienceContent() {
     playWeddingMusic();
     dispatch({ type: "open" });
   }, [playWeddingMusic]);
-  const handleRsvpOpen = useCallback(() => {
-    if (!guest || guest.hasRsvp) return;
-    isRsvpDialogClosingRef.current = false;
-    dispatchInteraction({ type: "open_rsvp" });
-  }, [guest]);
-
-  const handleRsvpCompletionCheck = useCallback(() => {
-    return Boolean(guest?.hasRsvp);
-  }, [guest]);
-
-  const handleRsvpSubmitted = useCallback(() => {
-    setResolvedGuest((current) => (current ? { ...current, hasRsvp: true } : current));
-    dispatchInteraction({ type: "rsvp_submitted" });
-  }, []);
-
-  const handleWishSubmitted = useCallback(() => {
-    setResolvedGuest((current) => (current ? { ...current, hasWish: true } : current));
-  }, []);
-
-  const handleRsvpClose = useCallback(() => {
-    isRsvpDialogClosingRef.current = true;
-    setIsRsvpDialogExiting(true);
-
-    if (interaction.rsvp !== "success") {
-      shouldFocusRsvpTriggerRef.current = true;
-    }
-
-    dispatchInteraction({ type: "close_rsvp" });
-  }, [interaction.rsvp]);
-
-  const handleTransactionReveal = useCallback(() => {
-    dispatchInteraction({ type: "toggle_transaction" });
-  }, []);
-
-  const handleRsvpDialogKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "Tab") return;
-
-    const focusableElements = Array.from(
-      event.currentTarget.querySelectorAll<HTMLElement>(dialogFocusableSelector)
-    ).filter((element) => !element.hidden && element.getAttribute("aria-hidden") !== "true");
-
-    if (focusableElements.length === 0) {
-      event.preventDefault();
-      event.currentTarget.focus();
-      return;
-    }
-
-    const activeIndex = focusableElements.indexOf(document.activeElement as HTMLElement);
-    const nextIndex = event.shiftKey ? focusableElements.length - 1 : 0;
-    const shouldWrap = event.shiftKey
-      ? activeIndex <= 0
-      : activeIndex === -1 || activeIndex === focusableElements.length - 1;
-
-    if (shouldWrap) {
-      event.preventDefault();
-      focusableElements[nextIndex]?.focus();
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isRsvpOverlayOpen || isRsvpDialogExiting || !shouldFocusRsvpTriggerRef.current) {
-      return;
-    }
-
-    const frame = window.requestAnimationFrame(() => {
-      rsvpTriggerRef.current?.focus();
-      shouldFocusRsvpTriggerRef.current = false;
-    });
-
-    return () => window.cancelAnimationFrame(frame);
-  }, [isRsvpDialogExiting, isRsvpOverlayOpen]);
-
-  const handleRsvpExitComplete = useCallback(() => {
-    isRsvpDialogClosingRef.current = false;
-    setIsRsvpDialogExiting(false);
-  }, []);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -204,14 +76,8 @@ function InvitationExperienceContent() {
             <motion.div
               key="splash"
               className="absolute inset-0"
-              exit={{
-                opacity: 0,
-                scale: shouldReduceMotion ? 1 : 1.025,
-              }}
-              transition={{
-                duration: shouldReduceMotion ? 0 : 0.6,
-                ease: transitionEase,
-              }}
+              exit={{ opacity: 0, scale: shouldReduceMotion ? 1 : 1.025 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.35, ease: transitionEase }}
             >
               <HeroBackground guestName={guestGreetingName} onOpen={handleInvitationOpen} />
             </motion.div>
@@ -220,103 +86,23 @@ function InvitationExperienceContent() {
               key="main"
               role="region"
               aria-labelledby="main-screen-title"
-              aria-hidden={shouldHideStory || undefined}
-              inert={shouldHideStory || undefined}
               tabIndex={0}
               className="focus-visible:ring-brand-gold-dark absolute inset-0 [scrollbar-width:none] overflow-x-hidden overflow-y-auto bg-[#FAEBE0] [-ms-overflow-style:none] focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
-              initial={{
-                opacity: 0,
-                y: shouldReduceMotion ? 0 : 18,
-              }}
+              initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: shouldReduceMotion ? 0 : 0.8,
-                ease: transitionEase,
-              }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.4, ease: transitionEase }}
             >
               <InvitationStory
                 interaction={interaction}
                 dispatch={dispatchInteraction}
                 guest={guest}
-                rsvpTriggerRef={rsvpTriggerRef}
                 transactionRevealRef={transactionRevealRef}
-                onRsvpOpen={handleRsvpOpen}
-                onTransactionReveal={handleTransactionReveal}
-                onWishSubmitted={handleWishSubmitted}
               />
             </motion.div>
           )}
         </AnimatePresence>
 
         {view === "main" ? <MusicButton className="fixed top-5 left-5 z-[70]" /> : null}
-
-        {/* Fullscreen scaled RSVP Form Overlay */}
-        <AnimatePresence onExitComplete={handleRsvpExitComplete}>
-          {isRsvpOverlayOpen && (
-            <motion.div
-              key="rsvp-dialog"
-              ref={rsvpDialogRef}
-              role="dialog"
-              aria-modal="true"
-              aria-label={interaction.rsvp === "success" ? "RSVP confirmation" : "RSVP form"}
-              tabIndex={-1}
-              onKeyDown={handleRsvpDialogKeyDown}
-              initial={{
-                opacity: 0,
-                y: shouldReduceMotion ? 0 : 30,
-                scale: shouldReduceMotion ? 1 : 0.985,
-                filter: shouldReduceMotion ? "none" : "blur(3px)",
-              }}
-              animate={{ opacity: 1, y: 0, scale: 1, filter: "none" }}
-              exit={{
-                opacity: 0,
-                y: shouldReduceMotion ? 0 : 20,
-                scale: shouldReduceMotion ? 1 : 0.99,
-                filter: shouldReduceMotion ? "none" : "blur(2px)",
-              }}
-              transition={{
-                duration: shouldReduceMotion ? 0 : 0.75,
-                ease: transitionEase,
-              }}
-              className="absolute inset-0 z-50 flex [scrollbar-width:none] items-start justify-center overflow-y-auto bg-[#FAEBE0] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-            >
-              <button
-                type="button"
-                onClick={handleRsvpClose}
-                aria-label="Close RSVP"
-                className={`${roundControlButtonClassName} fixed top-5 right-5 z-[70] hover:scale-105`}
-              >
-                <X aria-hidden="true" size={18} strokeWidth={2.4} />
-              </button>
-              <div
-                className="relative shrink-0 overflow-hidden"
-                style={{
-                  width: INVITATION_DESIGN_WIDTH * scale,
-                  height: 852 * scale,
-                }}
-              >
-                <div
-                  className="absolute top-0 left-0"
-                  style={{
-                    width: INVITATION_DESIGN_WIDTH,
-                    height: 852,
-                    transform: `scale(${scale})`,
-                    transformOrigin: "top left",
-                  }}
-                >
-                  <RsvpForm
-                    key={guest?.slug ?? "unresolved"}
-                    mode={interaction.rsvp === "success" ? "success" : "form"}
-                    guest={guest}
-                    onSubmitted={handleRsvpSubmitted}
-                    onClose={handleRsvpClose}
-                    onAlreadyCompleted={handleRsvpCompletionCheck}
-                  />
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
     </MotionConfig>
   );

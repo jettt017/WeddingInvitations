@@ -23,22 +23,14 @@ interface InvitationStoryProps {
   interaction: StoryInteractionState;
   dispatch: React.Dispatch<StoryInteractionEvent>;
   guest: InvitationGuest | null;
-  rsvpTriggerRef?: RefObject<HTMLButtonElement | null>;
   transactionRevealRef?: RefObject<HTMLButtonElement | null>;
-  onRsvpOpen?: () => void;
-  onTransactionReveal?: () => void;
-  onWishSubmitted?: () => void;
 }
 
 export default function InvitationStory({
   interaction,
   dispatch,
   guest,
-  rsvpTriggerRef,
   transactionRevealRef,
-  onRsvpOpen,
-  onTransactionReveal,
-  onWishSubmitted,
 }: InvitationStoryProps) {
   const storyHeight = getInvitationStoryHeight(interaction.transaction);
 
@@ -50,24 +42,15 @@ export default function InvitationStory({
         <CouplePhotoSection />
         <DateEventSection />
         <RsvpSection
-          mode="intro"
-          onOpen={onRsvpOpen ?? (() => dispatch({ type: "open_rsvp" }))}
-          onSubmitted={() => {}}
-          onClose={() => {}}
           guest={guest}
           completed={guest?.hasRsvp ?? false}
-          triggerRef={rsvpTriggerRef}
         />
         <TransactionSection
           mode={interaction.transaction}
-          onReveal={onTransactionReveal ?? (() => dispatch({ type: "toggle_transaction" }))}
+          onReveal={() => dispatch({ type: "toggle_transaction" })}
           revealButtonRef={transactionRevealRef}
         />
-        <WishesSection
-          key={guest?.slug ?? "anonymous"}
-          guest={guest}
-          onWishSubmitted={onWishSubmitted ?? (() => {})}
-        />
+        <WishesSection />
         <GallerySection
           mode={interaction.gallery}
           onOpen={() => dispatch({ type: "open_gallery" })}

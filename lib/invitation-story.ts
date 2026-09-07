@@ -218,47 +218,17 @@ export function buildGoogleCalendarUrl(event: typeof WEDDING_EVENT): string {
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-export function hasSupabaseConfig(url: string | undefined, anonKey: string | undefined): boolean {
-  return Boolean(url?.trim() && anonKey?.trim());
-}
-
-export interface RsvpFormValue {
-  guests: number;
-  maxGuests: number;
-}
-
-export function validateRsvp(value: RsvpFormValue): Partial<Record<"guests", string>> {
-  const errors: Partial<Record<"guests", string>> = {};
-
-  if (
-    !Number.isInteger(value.guests) ||
-    !Number.isInteger(value.maxGuests) ||
-    value.maxGuests < 1 ||
-    value.guests < 1 ||
-    value.guests > value.maxGuests
-  ) {
-    errors.guests = `Please enter between 1 and ${Math.max(1, value.maxGuests)} guests.`;
-  }
-
-  return errors;
-}
-
 export interface StoryInteractionState {
-  rsvp: "intro" | "form" | "success";
   gallery: "preview" | "expanded";
   transaction: TransactionAccess;
 }
 
 export type StoryInteractionEvent =
-  | { type: "open_rsvp" }
-  | { type: "close_rsvp" }
-  | { type: "rsvp_submitted" }
   | { type: "toggle_transaction" }
   | { type: "open_gallery" }
   | { type: "close_gallery" };
 
 export const INITIAL_STORY_INTERACTION: StoryInteractionState = {
-  rsvp: "intro",
   gallery: "preview",
   transaction: "ready",
 };
@@ -268,15 +238,6 @@ export function storyInteractionReducer(
   event: StoryInteractionEvent
 ): StoryInteractionState {
   switch (event.type) {
-    case "open_rsvp":
-      return { ...state, rsvp: "form" };
-    case "close_rsvp":
-      return { ...state, rsvp: "intro" };
-    case "rsvp_submitted":
-      return {
-        ...state,
-        rsvp: "success",
-      };
     case "toggle_transaction":
       return { ...state, transaction: state.transaction === "ready" ? "revealed" : "ready" };
     case "open_gallery":

@@ -113,31 +113,6 @@ test("calendar link contains the configured couple date and venue", async () => 
   assert.match(url.searchParams.get("location") ?? "", /Surabaya 60271/i);
 });
 
-test("RSVP integration is disabled when Supabase values are missing", async () => {
-  const story = await loadStoryModule();
-
-  assert.equal(typeof story.hasSupabaseConfig, "function");
-  if (!("hasSupabaseConfig" in story)) return;
-
-  assert.equal(story.hasSupabaseConfig("", ""), false);
-  assert.equal(story.hasSupabaseConfig("https://example.supabase.co", "anon-key"), true);
-});
-
-test("RSVP validation only accepts a guest count within the invitation allowance", async () => {
-  const story = await loadStoryModule();
-
-  assert.equal(typeof story.validateRsvp, "function");
-  if (!("validateRsvp" in story)) return;
-
-  assert.deepEqual(story.validateRsvp({ guests: 1, maxGuests: 2 }), {});
-  assert.deepEqual(story.validateRsvp({ guests: 0, maxGuests: 2 }), {
-    guests: "Please enter between 1 and 2 guests.",
-  });
-  assert.deepEqual(story.validateRsvp({ guests: 3, maxGuests: 2 }), {
-    guests: "Please enter between 1 and 2 guests.",
-  });
-});
-
 test("gallery interaction opens and closes the expanded design", async () => {
   const story = await loadStoryModule();
 
@@ -156,7 +131,7 @@ test("gallery interaction opens and closes the expanded design", async () => {
   );
 });
 
-test("transaction is available before RSVP and toggles reveal state", async () => {
+test("archive transaction toggles its reveal state", async () => {
   const story = await loadStoryModule();
 
   assert.equal(typeof story.storyInteractionReducer, "function");
@@ -168,22 +143,12 @@ test("transaction is available before RSVP and toggles reveal state", async () =
   const revealed = story.storyInteractionReducer(story.INITIAL_STORY_INTERACTION, {
     type: "toggle_transaction",
   });
-  const form = story.storyInteractionReducer(story.INITIAL_STORY_INTERACTION, {
-    type: "open_rsvp",
-  });
-  const success = story.storyInteractionReducer(form, { type: "rsvp_submitted" });
-  const closed = story.storyInteractionReducer(success, { type: "close_rsvp" });
   const hiddenAgain = story.storyInteractionReducer(revealed, {
     type: "toggle_transaction",
   });
 
   assert.equal(revealed.transaction, "revealed");
   assert.equal(hiddenAgain.transaction, "ready");
-  assert.equal(form.rsvp, "form");
-  assert.equal(success.rsvp, "success");
-  assert.equal(success.transaction, "ready");
-  assert.equal(closed.rsvp, "intro");
-  assert.equal(closed.transaction, "ready");
 });
 
 test("story height always reserves transaction and wishes sections", async () => {

@@ -1,22 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 
 import DecorativeImage from "@/components/invitation/DecorativeImage";
 import StorySection from "@/components/invitation/StorySection";
-import {
-  buildGoogleCalendarUrl,
-  calculateCountdown,
-  type CountdownValue,
-  STORY_ASSETS,
-  WEDDING_EVENT,
-} from "@/lib/invitation-story";
-
-type CountdownDisplayValue = Partial<CountdownValue>;
-
-const EMPTY_COUNTDOWN_DISPLAY: CountdownDisplayValue = {};
+import { STORY_ASSETS, WEDDING_EVENT } from "@/lib/invitation-story";
 
 const anim = (delay: number, y = 20) => ({
   initial: { opacity: 0, y },
@@ -31,55 +20,6 @@ const fadeAnim = (delay: number) => ({
   viewport: { once: true, margin: "-60px" },
   transition: { duration: 1.2, delay, ease: [0.16, 1, 0.3, 1] as const },
 });
-
-function isComplete(value: CountdownValue): boolean {
-  return value.days === 0 && value.hours === 0 && value.minutes === 0 && value.seconds === 0;
-}
-
-function Countdown() {
-  const [value, setValue] = useState<CountdownDisplayValue>(EMPTY_COUNTDOWN_DISPLAY);
-
-  useEffect(() => {
-    let timeout: number | undefined;
-    const update = () => {
-      const nextValue = calculateCountdown(WEDDING_EVENT.start);
-      setValue(nextValue);
-      if (isComplete(nextValue)) return;
-
-      timeout = window.setTimeout(update, 1000);
-    };
-
-    update();
-    return () => {
-      if (timeout !== undefined) window.clearTimeout(timeout);
-    };
-  }, []);
-
-  return (
-    <motion.div
-      className="absolute top-[211px] left-1/2 flex -translate-x-1/2 justify-center gap-[15px] text-center text-black"
-      {...anim(0.3, 15)}
-    >
-      {(
-        [
-          [value.days, "Days"],
-          [value.hours, "Hours"],
-          [value.minutes, "Minutes"],
-          [value.seconds, "Seconds"],
-        ] as const
-      ).map(([number, label]) => (
-        <div key={label} className="w-[79px]">
-          <p className="font-prata text-[24px] leading-[44.188px] tracking-[0.9336px] tabular-nums">
-            {number === undefined ? "--" : String(number).padStart(2, "0")}
-          </p>
-          <p className="font-playfair text-[19.347px] leading-[27.86px] tracking-[0.5886px]">
-            {label}
-          </p>
-        </div>
-      ))}
-    </motion.div>
-  );
-}
 
 function ReceptionCard() {
   return (
@@ -137,7 +77,7 @@ export default function DateEventSection() {
         className="font-playfair absolute top-[48px] left-[78px] text-[30.699px] leading-[44.207px] tracking-[0.934px]"
         {...anim(0.15)}
       >
-        SAVE THE DATE
+        OUR WEDDING DAY
       </motion.h2>
       <DecorativeImage
         src={assets.dateFlourish}
@@ -152,18 +92,21 @@ export default function DateEventSection() {
       >
         August, 16th 2026
       </motion.p>
-      <Countdown />
+      <motion.p
+        className="font-playfair absolute top-[220px] left-[50px] w-[293px] text-center text-[18px] leading-7 tracking-[0.45px]"
+        {...anim(0.3, 15)}
+      >
+        Thank you for celebrating this special day with us.
+      </motion.p>
 
-      <motion.a
-        href={buildGoogleCalendarUrl(WEDDING_EVENT)}
-        target="_blank"
-        rel="noreferrer"
-        className="font-playfair absolute top-[318px] left-1/2 flex h-[50.475px] w-[268px] -translate-x-1/2 items-center justify-center gap-3 rounded-full bg-[#D6C8B6] text-[15.2px] font-bold tracking-[0.35px] text-[#453F2F] transition-transform active:scale-[0.98]"
+      <motion.div
+        role="status"
+        className="font-playfair absolute top-[318px] left-1/2 flex h-[50.475px] w-[268px] -translate-x-1/2 items-center justify-center gap-3 rounded-full bg-[#D6C8B6] text-[15.2px] font-bold tracking-[0.35px] text-[#453F2F]"
         {...anim(0.35)}
       >
-        ADD TO CALENDAR
+        CELEBRATED WITH LOVE
         <Image src={assets.calendarIcon} alt="" width={19} height={19} />
-      </motion.a>
+      </motion.div>
       <DecorativeImage
         src={assets.butterfly}
         box={{ left: 310, top: 291, width: 32, height: 57 }}
