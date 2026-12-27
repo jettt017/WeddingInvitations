@@ -12,7 +12,6 @@ import ThankYouSection from "@/components/invitation/ThankYouSection";
 import TransactionSection from "@/components/invitation/TransactionSection";
 import WishesSection from "@/components/invitation/WishesSection";
 import MainScreen from "@/components/main-screen/MainScreen";
-import type { InvitationGuest } from "@/lib/invitation-api";
 import {
   getInvitationStoryHeight,
   type StoryInteractionState,
@@ -22,14 +21,12 @@ import {
 interface InvitationStoryProps {
   interaction: StoryInteractionState;
   dispatch: React.Dispatch<StoryInteractionEvent>;
-  guest: InvitationGuest | null;
   transactionRevealRef?: RefObject<HTMLButtonElement | null>;
 }
 
 export default function InvitationStory({
   interaction,
   dispatch,
-  guest,
   transactionRevealRef,
 }: InvitationStoryProps) {
   const storyHeight = getInvitationStoryHeight(interaction.transaction);
@@ -41,10 +38,7 @@ export default function InvitationStory({
         <GroomBrideSection />
         <CouplePhotoSection />
         <DateEventSection />
-        <RsvpSection
-          guest={guest}
-          completed={guest?.hasRsvp ?? false}
-        />
+        <RsvpSection />
         <TransactionSection
           mode={interaction.transaction}
           onReveal={() => dispatch({ type: "toggle_transaction" })}

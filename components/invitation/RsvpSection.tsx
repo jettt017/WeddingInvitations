@@ -5,13 +5,7 @@ import { motion } from "framer-motion";
 
 import DecorativeImage from "@/components/invitation/DecorativeImage";
 import StorySection from "@/components/invitation/StorySection";
-import type { InvitationGuest } from "@/lib/invitation-api";
 import { STORY_ASSETS } from "@/lib/invitation-story";
-
-interface RsvpSectionProps {
-  guest: InvitationGuest | null;
-  completed?: boolean;
-}
 
 const enter = (delay: number) => ({
   initial: { opacity: 0, y: 16 },
@@ -20,14 +14,8 @@ const enter = (delay: number) => ({
   transition: { duration: 0.45, delay, ease: [0.16, 1, 0.3, 1] as const },
 });
 
-export default function RsvpSection({ guest, completed = false }: RsvpSectionProps) {
+export default function RsvpSection() {
   const assets = STORY_ASSETS.rsvp;
-  const label = completed ? "RSVP RECEIVED" : "RSVP CLOSED";
-  const description = completed
-    ? "Thank you, your attendance confirmation is saved in our wedding archive."
-    : guest
-      ? "The attendance confirmation period has ended. Thank you for being part of our celebration."
-      : "Open a personal invitation link to view its archived attendance status.";
 
   return (
     <StorySection figmaNode="115:151" section="rsvp-intro">
@@ -60,14 +48,14 @@ export default function RsvpSection({ guest, completed = false }: RsvpSectionPro
           className="font-playfair absolute top-[224px] left-[42px] w-[309px] text-center text-[14.5px] leading-6 tracking-[0.291px]"
           {...enter(0.2)}
         >
-          {description}
+          The attendance confirmation period has ended. Thank you for being part of our celebration.
         </motion.p>
         <motion.div
           role="status"
           className="font-playfair absolute top-[320px] left-1/2 flex h-[50px] w-[297px] -translate-x-1/2 items-center justify-center gap-4 rounded-full bg-[#D6C8B6] text-[15.2px] font-bold tracking-[0.4px] text-[#453F2F]"
           {...enter(0.3)}
         >
-          {label}
+          RSVP CLOSED
           <Image src={assets.envelope} alt="" width={22} height={19} />
         </motion.div>
         <DecorativeImage

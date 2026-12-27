@@ -25,13 +25,14 @@ test("the invitation retains the complete visual story in archive mode", async (
   }
 });
 
-test("personalized splash names resolve through the local archive endpoint", async () => {
+test("every link opens the same general greeting without looking up a guest", async () => {
+  const splash = await readSource("components/splash-screen/HeroBackground.tsx");
   const experience = await readSource("components/InvitationExperience.tsx");
   const clientApi = await readSource("lib/invitation-api.ts");
 
-  assert.match(experience, /resolveInvitationGuest\(guestSlug\)/);
-  assert.doesNotMatch(experience, /supabase/i);
-  assert.match(clientApi, /\/api\/invitation\/guest\?to=/);
+  assert.match(splash, /Family &amp; Friends/);
+  assert.doesNotMatch(experience, /location\.search|guest|supabase/i);
+  assert.doesNotMatch(clientApi, /guest/i);
   assert.match(clientApi, /\/api\/invitation\/wishes\?limit=/);
 });
 
@@ -42,6 +43,7 @@ test("post-event interactions are read-only and do not send account or form data
   const dateEvent = await readSource("components/invitation/DateEventSection.tsx");
 
   assert.match(rsvp, /RSVP CLOSED/);
+  assert.doesNotMatch(rsvp, /RSVP RECEIVED|personal invitation link/);
   assert.doesNotMatch(rsvp, /<form|submitGuestRsvp|supabase/i);
   assert.match(wishes, /This invitation is now an archive/);
   assert.doesNotMatch(wishes, /<form|submitGuestWish|supabase/i);
@@ -51,13 +53,9 @@ test("post-event interactions are read-only and do not send account or form data
   assert.doesNotMatch(dateEvent, /calculateCountdown|ADD TO CALENDAR|buildGoogleCalendarUrl/);
 });
 
-test("archive routes expose a single guest or visible wishes, never the complete archive", async () => {
-  const guestRoute = await readSource("app/api/invitation/guest/route.ts");
+test("the wishes route serves the bounded archive list", async () => {
   const wishesRoute = await readSource("app/api/invitation/wishes/route.ts");
 
-  assert.match(guestRoute, /resolveArchiveGuest/);
-  assert.match(guestRoute, /Invitation not found/);
-  assert.doesNotMatch(guestRoute, /ARCHIVE_GUESTS/);
   assert.match(wishesRoute, /listArchiveWishes/);
   assert.match(wishesRoute, /max-age=300/);
 });

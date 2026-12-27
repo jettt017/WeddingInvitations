@@ -1,6 +1,6 @@
 # Wedding Invitation — Kinan & Faiz
 
-Arsip undangan pernikahan digital Kinan & Faiz. Situs tetap dapat dibuka dan dipersonalisasi berdasarkan link tamu tanpa database yang aktif.
+Arsip undangan pernikahan digital Kinan & Faiz. Situs tetap dapat dibuka oleh siapa saja tanpa database yang aktif.
 
 Live site: [wedding-invitations-lovat.vercel.app](https://wedding-invitations-lovat.vercel.app/)
 
@@ -8,20 +8,20 @@ Live site: [wedding-invitations-lovat.vercel.app](https://wedding-invitations-lo
 
 Acara telah berlangsung pada 16 Agustus 2026. Aplikasi ini memakai snapshot lokal read-only dari backup database tanggal 7 September 2026, sehingga tidak bergantung pada project Supabase yang dipause.
 
-- Link `?to=guest-slug` tetap menampilkan nama tamu yang sesuai.
-- Status RSVP yang tersimpan dan wishes publik tetap dapat dibaca.
+- Link undangan lama tetap dapat dibuka. Semua pengunjung melihat sapaan umum yang sama.
+- Wishes publik tetap dapat dibaca.
 - RSVP serta pengiriman wishes telah ditutup, sehingga tidak ada data baru yang dikirim atau hilang.
 - Countdown dan tombol kalender diganti menjadi penanda bahwa acara telah berlangsung.
 - Detail wedding gift tidak tersedia lagi pada arsip. Tidak ada nomor rekening atau endpoint rekening di repository maupun aplikasi.
 
-Snapshot disimpan terkompresi di `lib/archive-invitation-data.ts`. Data tersebut hanya memuat identitas undangan yang diperlukan UI, penanda RSVP, dan wishes visible; metadata internal, catatan daftar, jumlah RSVP, serta data rekening tidak ikut disimpan.
+Repository ini publik. Karena itu `lib/archive-invitation-data.ts` hanya memuat isi yang tampil di bagian wishes: nama pengirim, pesan, dan tanggal. Daftar tamu, kode link, dan jawaban RSVP tidak disimpan di sini.
 
 ## Fitur
 
-- Sapaan tamu berdasarkan slug URL, misalnya `?to=rina-fajar`.
+- Sapaan umum untuk keluarga dan sahabat pada halaman pembuka.
 - Splash screen dan invitation story dengan transisi ringan serta dukungan reduced motion.
 - Detail resepsi 09.30–11.30 WIB di Pala Ballroom, Surabaya Suites Hotel.
-- Status RSVP arsip untuk link yang sudah pernah mengonfirmasi kehadiran.
+- Penanda bahwa RSVP telah ditutup.
 - Wishes & Prayers publik dari arsip acara.
 - Galeri preview dan galeri lengkap dengan foto lokal yang dioptimalkan.
 - Tombol musik global di pojok kiri atas; audio baru dimuat setelah diputar.
@@ -48,13 +48,7 @@ npm install
 npm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000). Untuk memeriksa personalisasi, gunakan slug yang tersedia di arsip:
-
-```text
-http://localhost:3000/?to=guest-slug
-```
-
-Slug hanya menerima huruf kecil, angka, dan tanda hubung. Musik opsional dapat diganti melalui `.env.local`:
+Buka [http://localhost:3000](http://localhost:3000). Musik opsional dapat diganti melalui `.env.local`:
 
 ```dotenv
 # Default: /music/wedding-song.mp3
@@ -67,10 +61,9 @@ Tidak ada konfigurasi Supabase atau environment variable rekening yang diperluka
 
 | Endpoint | Fungsi |
 | --- | --- |
-| `/api/invitation/guest?to=guest-slug` | Mengembalikan satu identitas undangan beserta status RSVP arsip. |
 | `/api/invitation/wishes?limit=50` | Mengembalikan wishes publik dari snapshot, maksimal 100 item. |
 
-Endpoint tamu tidak memberikan daftar lengkap undangan. Respons guest tidak di-cache; wishes publik di-cache lima menit.
+Wishes publik di-cache lima menit.
 
 ## Struktur Project
 
@@ -86,11 +79,11 @@ components/
 ├── main-screen/                # Halaman pembuka invitation story
 └── splash-screen/              # Cover awal undangan
 lib/
-├── archive-invitation-data.ts  # Snapshot lokal terkompresi
-├── local-invitation-repository.ts # Lookup server-side snapshot
+├── archive-invitation-data.ts  # Wishes publik, terkompresi
+├── local-invitation-repository.ts # Pembacaan wishes di server
 ├── invitation-api.ts           # Client API untuk endpoint lokal
 ├── invitation-story.ts         # Konfigurasi acara, aset, dan state story
-└── invitation.ts               # Resolusi slug dan sapaan tamu
+└── invitation.ts               # Aset halaman utama dan state pembuka
 public/
 ├── images/                     # Aset visual lokal
 └── music/                      # Audio undangan

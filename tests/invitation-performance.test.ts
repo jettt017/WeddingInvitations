@@ -24,7 +24,7 @@ test("archive data stays server-side and compressed", async () => {
 
   assert.match(source, /gunzipSync/);
   assert.match(source, /COMPRESSED_SNAPSHOT/);
-  assert.ok(sourceStats.size < 20_000, `expected archive source below 20 KB, received ${sourceStats.size}`);
+  assert.ok(sourceStats.size < 5_000, `expected archive source below 5 KB, received ${sourceStats.size}`);
 });
 
 test("the local music remains opt-in instead of blocking the invitation", async () => {
