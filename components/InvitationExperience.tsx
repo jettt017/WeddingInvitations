@@ -1,24 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useReducer, useRef } from "react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
 
 import InvitationStory from "@/components/invitation/InvitationStory";
 import MusicButton, { MusicProvider, useWeddingMusic } from "@/components/invitation/MusicButton";
 import HeroBackground from "@/components/splash-screen/HeroBackground";
-import { invitationViewReducer, resolveGuestGreetingName, resolveGuestSlug } from "@/lib/invitation";
-import { type InvitationGuest, resolveInvitationGuest } from "@/lib/invitation-api";
+import { invitationViewReducer } from "@/lib/invitation";
 import {
   INITIAL_STORY_INTERACTION,
   storyInteractionReducer,
 } from "@/lib/invitation-story";
 
 const transitionEase = [0.16, 1, 0.3, 1] as const;
-
-function subscribeToGuestSlug(onStoreChange: () => void): () => void {
-  window.addEventListener("popstate", onStoreChange);
-  return () => window.removeEventListener("popstate", onStoreChange);
-}
 
 function InvitationExperienceContent() {
   const [view, dispatch] = useReducer(invitationViewReducer, "splash");
@@ -29,39 +23,6 @@ function InvitationExperienceContent() {
   const shouldReduceMotion = useReducedMotion();
   const { play: playWeddingMusic } = useWeddingMusic();
   const transactionRevealRef = useRef<HTMLButtonElement>(null);
-  const [resolvedGuest, setResolvedGuest] = useState<InvitationGuest | null>(null);
-  const [completedGuestLookupSlug, setCompletedGuestLookupSlug] = useState("");
-
-  const guestSlug = useSyncExternalStore(
-    subscribeToGuestSlug,
-    () => resolveGuestSlug(window.location.search),
-    () => ""
-  );
-  const guest = resolvedGuest?.slug === guestSlug ? resolvedGuest : null;
-  const guestGreetingName = resolveGuestGreetingName({
-    requestedSlug: guestSlug,
-    completedSlug: completedGuestLookupSlug,
-    displayName: guest?.displayName ?? null,
-    canResolve: Boolean(guestSlug),
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-
-    if (!guestSlug) {
-      return;
-    }
-
-    void resolveInvitationGuest(guestSlug).then((result) => {
-      if (cancelled) return;
-      setResolvedGuest(result.status === "found" ? result.guest : null);
-      setCompletedGuestLookupSlug(guestSlug);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [guestSlug]);
 
   const handleInvitationOpen = useCallback(() => {
     playWeddingMusic();
@@ -79,7 +40,7 @@ function InvitationExperienceContent() {
               exit={{ opacity: 0, scale: shouldReduceMotion ? 1 : 1.025 }}
               transition={{ duration: shouldReduceMotion ? 0 : 0.35, ease: transitionEase }}
             >
-              <HeroBackground guestName={guestGreetingName} onOpen={handleInvitationOpen} />
+              <HeroBackground onOpen={handleInvitationOpen} />
             </motion.div>
           ) : (
             <motion.div
@@ -95,7 +56,6 @@ function InvitationExperienceContent() {
               <InvitationStory
                 interaction={interaction}
                 dispatch={dispatchInteraction}
-                guest={guest}
                 transactionRevealRef={transactionRevealRef}
               />
             </motion.div>

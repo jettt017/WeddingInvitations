@@ -15,6 +15,7 @@ function formatArchiveDate(dateString: string): string {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   }).format(date);
 }
 
@@ -93,8 +94,8 @@ export default function WishesSection() {
             ) : wishes.length === 0 ? (
               <p className="font-literata mt-6 text-center text-xs italic opacity-60">No wishes were archived.</p>
             ) : (
-              wishes.map((wish) => (
-                <article key={wish.id} className="border-b border-[#7C5649]/15 pb-3">
+              wishes.map((wish, index) => (
+                <article key={index} className="border-b border-[#7C5649]/15 pb-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <h4 className="font-playfair text-[13px] font-bold">{wish.senderName}</h4>
                     <time className="shrink-0 font-sans text-[9px] opacity-55">{formatArchiveDate(wish.createdAt)}</time>

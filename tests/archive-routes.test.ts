@@ -1,31 +1,18 @@
 import assert from "node:assert/strict";
+import { readdir } from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
-test("the local guest repository returns only the invited guest identified by its slug", async () => {
-  const repository = await import("../lib/local-invitation-repository.ts");
+test("the only invitation endpoint is the public wishes list", async () => {
+  const endpoints = await readdir(path.join(process.cwd(), "app", "api", "invitation"));
 
-  assert.deepEqual(repository.resolveArchiveGuest("indarto-imam-budoyo"), {
-    slug: "indarto-imam-budoyo",
-    displayName: "Bapak Indarto Imam Budoyo",
-    maxGuests: 2,
-    hasRsvp: false,
-    hasWish: false,
-  });
-});
-
-test("the local guest repository rejects blank and unknown slugs without exposing the guest archive", async () => {
-  const repository = await import("../lib/local-invitation-repository.ts");
-
-  for (const value of ["", "unknown-guest"]) {
-    assert.equal(repository.resolveArchiveGuest(value), null);
-  }
+  assert.deepEqual(endpoints, ["wishes"]);
 });
 
 test("the local wishes repository returns only visible wishes and enforces a bounded limit", async () => {
   const repository = await import("../lib/local-invitation-repository.ts");
-  const wishes = repository.listArchiveWishes(1);
 
-  assert.equal(wishes.length, 1);
-  assert.equal(typeof wishes[0]?.id, "string");
-  assert.equal(typeof wishes[0]?.senderName, "string");
+  assert.equal(repository.listArchiveWishes(1).length, 1);
+  assert.equal(repository.listArchiveWishes(-5).length, 1);
+  assert.equal(repository.listArchiveWishes(1000).length, 27);
 });
